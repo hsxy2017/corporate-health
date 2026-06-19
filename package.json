@@ -1,0 +1,26 @@
+{
+  "name": "synhua-p2",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@babel/parser": "^7.29.7",
+    "@element-plus/icons-vue": "^2.3.2",
+    "@floating-ui/dom": "^1.7.6",
+    "element-plus": "^2.14.1",
+    "marked": "^18.0.3",
+    "pdfjs-dist": "^5.7.284",
+    "vue": "^3.4.21",
+    "vue-router": "^4.3.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.2.4",
+    "sass": "^1.100.0",
+    "vite": "^5.4.21"
+  }
+}
