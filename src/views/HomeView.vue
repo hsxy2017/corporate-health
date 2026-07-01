@@ -15,12 +15,22 @@
           :default-active="activeMenu"
           class="header-menu"
         >
-          <el-menu-item index="/">首页</el-menu-item>
-          <el-menu-item index="/company">企业健康</el-menu-item>
-          <el-menu-item index="/leisure">悦享休闲</el-menu-item>
-          <el-menu-item index="/paper">论文写作助手</el-menu-item>
-          <el-menu-item index="/literature">文学作品评论</el-menu-item>
+          <el-menu-item index="/">{{ t('home') }}</el-menu-item>
+          <el-menu-item index="/company">{{ t('companyHealth') }}</el-menu-item>
+          <el-menu-item index="/leisure">{{ t('leisure') }}</el-menu-item>
         </el-menu>
+        <div class="lang-switch">
+          <button 
+            class="lang-btn" 
+            :class="{ active: currentLang === 'zh' }"
+            @click="currentLang = 'zh'"
+          >中</button>
+          <button 
+            class="lang-btn" 
+            :class="{ active: currentLang === 'en' }"
+            @click="currentLang = 'en'"
+          >EN</button>
+        </div>
         <el-button class="mobile-menu-btn" @click="toggleMobileMenu" plain>
           <el-icon v-if="!mobileMenuVisible"><Fold /></el-icon>
           <el-icon v-else><Expand /></el-icon>
@@ -34,11 +44,9 @@
         :router="true"
         @select="handleMenuSelect"
       >
-        <el-menu-item index="/">首页</el-menu-item>
-        <el-menu-item index="/company">企业健康</el-menu-item>
-        <el-menu-item index="/leisure">悦享休闲</el-menu-item>
-        <el-menu-item index="/paper">论文写作助手</el-menu-item>
-        <el-menu-item index="/literature">文学作品评论</el-menu-item>
+        <el-menu-item index="/">{{ t('home') }}</el-menu-item>
+        <el-menu-item index="/company">{{ t('companyHealth') }}</el-menu-item>
+        <el-menu-item index="/leisure">{{ t('leisure') }}</el-menu-item>
       </el-menu>
     </div>
 
@@ -46,16 +54,16 @@
       <div class="content-wrapper">
         <div class="content">
           <div class="welcome-card">
-            <h1>欢迎使用Synhua AI</h1>
-            <p>基于先进的人工智能技术，为您提供便捷的问答服务</p>
+            <h1>{{ t('welcomeTitle') }}</h1>
+            <p>{{ t('welcomeDesc') }}</p>
             <div class="action-buttons">
-              <el-button type="primary" size="large">
+              <el-button type="primary" size="large" @click="$router.push('/company')">
                 <el-icon><ChatDotRound /></el-icon>
-                开始提问
+                {{ t('startAsk') }}
               </el-button>
               <el-button size="large">
                 <el-icon><Document /></el-icon>
-                浏览知识库
+                {{ t('browseKnowledge') }}
               </el-button>
             </div>
           </div>
@@ -63,24 +71,24 @@
           <div class="features">
             <el-row :gutter="20">
               <el-col :xs="24" :sm="12" :md="8">
-                <div class="feature-card">
+                <div class="feature-card clickable" @click="$router.push('/company')">
                   <el-icon :size="48" color="#60a5fa"><ChatDotRound /></el-icon>
-                  <h3>智能问答</h3>
-                  <p>随时随地提出问题，获得精准答案</p>
+                  <h3>{{ t('smartQA') }}</h3>
+                  <p>{{ t('smartQADesc') }}</p>
                 </div>
               </el-col>
               <el-col :xs="24" :sm="12" :md="8">
                 <div class="feature-card">
                   <el-icon :size="48" color="#34d399"><Document /></el-icon>
-                  <h3>知识管理</h3>
-                  <p>构建专属知识库，高效管理信息</p>
+                  <h3>{{ t('knowledgeManage') }}</h3>
+                  <p>{{ t('knowledgeManageDesc') }}</p>
                 </div>
               </el-col>
               <el-col :xs="24" :sm="12" :md="8">
                 <div class="feature-card">
                   <el-icon :size="48" color="#fbbf24"><Connection /></el-icon>
-                  <h3>快速响应</h3>
-                  <p>毫秒级响应，提升工作效率</p>
+                  <h3>{{ t('fastResponse') }}</h3>
+                  <p>{{ t('fastResponseDesc') }}</p>
                 </div>
               </el-col>
             </el-row>
@@ -97,6 +105,42 @@ import { useRoute } from 'vue-router'
 
 const route = useRoute()
 const mobileMenuVisible = ref(false)
+const currentLang = ref('en')
+
+const translations = {
+  zh: {
+    home: '首页',
+    companyHealth: '企业健康',
+    leisure: '悦享休闲',
+    welcomeTitle: '欢迎使用Synhua AI',
+    welcomeDesc: '基于先进的人工智能技术，为您提供便捷的问答服务',
+    startAsk: '开始提问',
+    browseKnowledge: '浏览知识库',
+    smartQA: '智能问答',
+    smartQADesc: '随时随地提出问题，获得精准答案',
+    knowledgeManage: '知识管理',
+    knowledgeManageDesc: '构建专属知识库，高效管理信息',
+    fastResponse: '快速响应',
+    fastResponseDesc: '毫秒级响应，提升工作效率'
+  },
+  en: {
+    home: 'Home',
+    companyHealth: 'Corporate Health',
+    leisure: 'Leisure',
+    welcomeTitle: 'Welcome to Synhua AI',
+    welcomeDesc: 'Advanced AI technology providing convenient Q&A services',
+    startAsk: 'Start Asking',
+    browseKnowledge: 'Browse Knowledge',
+    smartQA: 'Smart Q&A',
+    smartQADesc: 'Ask questions anytime, get accurate answers',
+    knowledgeManage: 'Knowledge Management',
+    knowledgeManageDesc: 'Build your knowledge base, manage information efficiently',
+    fastResponse: 'Fast Response',
+    fastResponseDesc: 'Millisecond response, boost your productivity'
+  }
+}
+
+const t = (key) => translations[currentLang.value][key]
 
 const activeMenu = computed(() => route.path)
 
@@ -158,6 +202,44 @@ const handleMenuSelect = () => {
   .header-right {
     display: flex;
     align-items: center;
+  }
+
+  .lang-switch {
+    display: flex;
+    gap: 4px;
+    margin-right: 16px;
+
+    .lang-btn {
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      border-radius: 4px;
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.1);
+        color: #fff;
+      }
+
+      &.active {
+        background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+        border-color: transparent;
+        color: #fff;
+        box-shadow: 0 2px 8px rgba(59, 130, 246, 0.4);
+      }
+    }
+
+    @media (max-width: 768px) {
+      display: none;
+    }
   }
 
   .header-menu {
@@ -333,6 +415,20 @@ const handleMenuSelect = () => {
     &:hover {
       transform: translateY(-4px);
       border-color: rgba(96, 165, 250, 0.3);
+    }
+
+    &.clickable {
+      cursor: pointer;
+
+      &:hover {
+        transform: translateY(-6px);
+        border-color: rgba(96, 165, 250, 0.5);
+        box-shadow: 0 8px 24px rgba(59, 130, 246, 0.2);
+      }
+
+      &:active {
+        transform: translateY(-2px);
+      }
     }
 
     h3 {

@@ -15,12 +15,22 @@
           :default-active="activeMenu"
           class="header-menu"
         >
-          <el-menu-item index="/">首页</el-menu-item>
-          <el-menu-item index="/company">企业健康</el-menu-item>
-          <el-menu-item index="/leisure">悦享休闲</el-menu-item>
-          <el-menu-item index="/paper">论文写作助手</el-menu-item>
-          <el-menu-item index="/literature">文学作品评论</el-menu-item>
+          <el-menu-item index="/">{{ currentLang === 'zh' ? '首页' : 'Home' }}</el-menu-item>
+          <el-menu-item index="/company">{{ currentLang === 'zh' ? '企业健康' : 'Corporate Health' }}</el-menu-item>
+          <el-menu-item index="/leisure">{{ currentLang === 'zh' ? '悦享休闲' : 'Leisure' }}</el-menu-item>
         </el-menu>
+        <div class="lang-switch">
+          <button 
+            class="lang-btn" 
+            :class="{ active: currentLang === 'zh' }"
+            @click="currentLang = 'zh'"
+          >中</button>
+          <button 
+            class="lang-btn" 
+            :class="{ active: currentLang === 'en' }"
+            @click="currentLang = 'en'"
+          >EN</button>
+        </div>
         <el-button class="mobile-menu-btn" @click="toggleMobileMenu" plain>
           <el-icon v-if="!mobileMenuVisible"><Fold /></el-icon>
           <el-icon v-else><Expand /></el-icon>
@@ -37,8 +47,6 @@
         <el-menu-item index="/">首页</el-menu-item>
         <el-menu-item index="/company">企业健康</el-menu-item>
         <el-menu-item index="/leisure">悦享休闲</el-menu-item>
-        <el-menu-item index="/paper">论文写作助手</el-menu-item>
-        <el-menu-item index="/literature">文学作品评论</el-menu-item>
       </el-menu>
     </div>
 
@@ -49,7 +57,7 @@
             <el-icon v-if="isCollapse"><Menu /></el-icon>
             <el-icon v-else><Fold /></el-icon>
           </button>
-          <span v-show="!isCollapse">企业健康</span>
+          <span v-show="!isCollapse">{{ t('sidebarTitle') }}</span>
         </div>
         
         <el-menu
@@ -63,7 +71,7 @@
         <div v-show="!isCollapse" class="conversation-list">
           <div class="conversation-header">
             <el-icon :size="16" color="#60a5fa"><MessageSquare /></el-icon>
-            <span>会话列表</span>
+            <span>{{ t('conversationList') }}</span>
             <el-button size="mini" class="new-conv-btn" @click="newConversation">
               <el-icon :size="14"><Plus /></el-icon>
             </el-button>
@@ -80,14 +88,14 @@
                 <el-icon :size="18"><User /></el-icon>
               </div>
               <div class="conv-content">
-                <div class="conv-title">{{ conv.name || '未命名会话' }}</div>
+                <div class="conv-title">{{ conv.name || t('unnamedConversation') }}</div>
                 <div class="conv-preview">{{ getPreview(conv) }}</div>
               </div>
               <div class="conv-time">{{ formatTime(conv.updated_at) }}</div>
             </div>
             <div v-if="conversations.length === 0" class="empty-conversation">
               <el-icon :size="24" color="#64748b"><MessageSquare /></el-icon>
-              <span>暂无会话</span>
+              <span>{{ t('noConversation') }}</span>
             </div>
           </div>
         </div>
@@ -102,10 +110,25 @@
                   <el-icon :size="20" color="#409EFF"><Building /></el-icon>
                   <span>{{ infoContent }}</span>
                 </div>
+                <div class="year-selector" v-if="showCompanyList">
+                  <el-select 
+                    v-model="selectedYear" 
+                    :placeholder="t('yearPlaceholder')"
+                    class="year-select"
+                    @change="handleYearChange"
+                  >
+                    <el-option
+                      v-for="year in availableYears"
+                      :key="year"
+                      :label="currentLang === 'zh' ? `${year}年` : year"
+                      :value="year"
+                    />
+                  </el-select>
+                </div>
                 <div class="company-selector" v-if="showCompanyList">
                   <el-select 
                     v-model="selectedCompany" 
-                    placeholder="请输入股票代码或公司名称进行搜索"
+                    :placeholder="t('companyPlaceholder')"
                     class="company-select"
                     filterable
                     @change="handleCompanySelect"
@@ -125,23 +148,14 @@
           <div v-if="selectedCompany" class="annual-report-panel">
             <div class="report-header">
               <el-icon :size="20" color="#60a5fa"><Document /></el-icon>
-              <span>{{ selectedCompanyName }}年度报告：</span>
-              <a 
-                v-for="year in availableYears" 
-                :key="year"
-                href="javascript:void(0);"
-                class="year-link"
-                :class="{ active: selectedYear === year }"
-                @click="selectYear(year)"
-              >
-                {{ year }}年
-              </a>
+              <span>{{ selectedCompanyName }} {{ selectedYear }}{{ t('annualReport') }}</span>
             </div>
             <div class="report-content" ref="reportContentRef">
               <PdfViewer
                 v-if="selectedCompany"
-                :src="`/upload/${selectedYear}/${selectedCompany}.pdf#view=FitH&page=${currentPdfPage}`"
-                :key="`${selectedCompany}-${selectedYear}-${currentPdfPage}-${currentZoom}`"
+                :src="`/upload/${selectedYear}/${selectedCompany}.pdf`"
+                :key="`${selectedCompany}-${selectedYear}`"
+                :current-lang="currentLang"
                 @loaded="onPdfLoaded"
               />
             </div>
@@ -153,14 +167,14 @@
     <div class="floating-chat">
       <div v-if="isChatOpen" class="chat-window">
         <div class="chat-header">
-          <span>智能问答</span>
+          <span>{{ t('chatTitle') }}</span>
           <el-button type="text" @click="isChatOpen = false">
             <el-icon :size="18" color="#fff"><Close /></el-icon>
           </el-button>
         </div>
         <div class="chat-messages" ref="chatMessagesRef" @scroll="handleChatScroll">
           <div v-if="chatMessages.length === 0" class="chat-empty">
-            您好！我是智能问答助手，请问有什么可以帮您？
+            {{ currentLang === 'zh' ? '您好！我是智能问答助手，请问有什么可以帮您？' : 'Hello! I am an AI assistant. How can I help you?' }}
           </div>
           <div v-for="(msg, index) in chatMessages" :key="index" :class="['message', msg.role]">
             <div class="message-content" v-html="renderMarkdown(msg.content)"></div>
@@ -178,17 +192,18 @@
             <textarea
               ref="chatInputRef"
               v-model="inputMessage"
-              placeholder="请输入您的问题..."
+              :placeholder="t('askPlaceholder')"
               @keydown="handleInputKeydown"
               :disabled="isLoading"
               class="chat-textarea"
             />
             <div class="input-actions">
-              <span class="input-tip">Enter 发送 | Ctrl + Enter 换行</span>
+              <span class="input-tip">{{ currentLang === 'zh' ? 'Enter 发送 | Ctrl + Enter 换行' : 'Enter to send | Ctrl + Enter for newline' }}</span>
               <button
                 class="send-btn"
                 @click="sendChatMessage"
                 :disabled="isLoading || !inputMessage.trim()"
+                :title="t('sendBtn')"
               >
                 <el-icon :size="16" color="#fff"><Position /></el-icon>
               </button>
@@ -206,7 +221,7 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
-import { companies } from '@/data/companies'
+import { companiesByYear } from '@/data/companies'
 import { marked } from 'marked'
 import { ElMessage } from 'element-plus'
 import PdfViewer from '@/components/PdfViewer.vue'
@@ -218,58 +233,70 @@ const infoTitle = ref('企业健康概览')
 const infoContent = ref('')
 const showCompanyList = ref(false)
 const selectedCompany = ref('')
-const companyList = ref([...companies])
-const isChatOpen = ref(true)
+const companyList = ref([...companiesByYear[2023]])
+const isChatOpen = ref(false)
 const chatMessages = ref([])
 const inputMessage = ref('')
 const isLoading = ref(false)
 const chatMessagesRef = ref(null)
 const chatInputRef = ref(null)
+
+// 语言切换
+const currentLang = ref('en')
+
+const translations = {
+  zh: {
+    yearPlaceholder: '选择年份',
+    companyPlaceholder: '请输入股票代码或公司名称进行搜索',
+    askPlaceholder: '请输入您的问题...',
+    infoTitle: '企业健康概览',
+    chatTitle: '智能助手',
+    sendBtn: '发送',
+    loading: '加载中...',
+    sidebarTitle: '企业健康',
+    conversationList: '会话列表',
+    unnamedConversation: '未命名会话',
+    noConversation: '暂无会话',
+    annualReport: '年度报告',
+    companyAnnualReport: '公司年报'
+  },
+  en: {
+    yearPlaceholder: 'Select Year',
+    companyPlaceholder: 'Search by stock code or company name',
+    askPlaceholder: 'Ask a question...',
+    infoTitle: 'Corporate Health Overview',
+    chatTitle: 'AI Assistant',
+    sendBtn: 'Send',
+    loading: 'Loading...',
+    sidebarTitle: 'Corporate Health',
+    conversationList: 'Conversation List',
+    unnamedConversation: 'Unnamed',
+    noConversation: 'No conversations',
+    annualReport: ' Annual Report',
+    companyAnnualReport: 'Company Annual Reports'
+  }
+}
+
+const t = (key) => translations[currentLang.value][key]
+
+// 监听语言切换，更新 infoTitle 和 infoContent
+watch(currentLang, (newLang) => {
+  infoTitle.value = translations[newLang].infoTitle
+  if (showCompanyList.value) {
+    infoContent.value = translations[newLang].companyAnnualReport
+  }
+})
+
 const conversationId = ref('')
 const conversations = ref([])
 const firstMessageId = ref(null)
 const isLoadingMessages = ref(false)
 
-const currentPdfPage = ref(1)
-const totalPdfPages = ref(10)
-const currentZoom = ref(1.2)
 const reportContentRef = ref(null)
-const selectedYear = ref(2025)
-const availableYears = [2025, 2024, 2023]
+const selectedYear = ref(2023)
+const availableYears = [2023, 2024, 2025]
 
 const onPdfLoaded = () => {
-}
-
-const prevPage = () => {
-  if (currentPdfPage.value > 1) {
-    currentPdfPage.value--
-  }
-}
-
-const nextPage = () => {
-  if (currentPdfPage.value < totalPdfPages.value) {
-    currentPdfPage.value++
-  }
-}
-
-const zoomIn = () => {
-  if (currentZoom.value < 3) {
-    currentZoom.value += 0.2
-  }
-}
-
-const zoomOut = () => {
-  if (currentZoom.value > 0.5) {
-    currentZoom.value -= 0.2
-  }
-}
-
-const toggleFullscreen = () => {
-  if (!document.fullscreenElement) {
-    reportContentRef.value?.requestFullscreen()
-  } else {
-    document.exitFullscreen()
-  }
 }
 
 const activeMenu = computed(() => {
@@ -325,18 +352,20 @@ const handleResize = () => {
   }
 }
 
+const handleYearChange = (year) => {
+  companyList.value = [...companiesByYear[year]]
+  selectedCompany.value = ''
+}
+
 const handleCompanySelect = (code) => {
   selectedCompany.value = code
-  selectedYear.value = 2025
   const company = companyList.value.find(c => c.code === code)
   if (company) {
     inputMessage.value = company.name + '：'
   }
 }
 
-const selectYear = (year) => {
-  selectedYear.value = year
-}
+
 
 const fetchConversations = async () => {
   try {
@@ -734,8 +763,8 @@ onMounted(() => {
   handleResize()
   window.addEventListener('resize', handleResize)
   if (route.path.startsWith('/company')) {
-    infoTitle.value = '企业健康概览'
-    infoContent.value = '您想了解哪个上市公司'
+    infoTitle.value = t('infoTitle')
+    infoContent.value = t('companyAnnualReport')
     showCompanyList.value = true
   }
   fetchConversations()
@@ -831,6 +860,40 @@ onUnmounted(() => {
   .header-right {
     display: flex;
     align-items: center;
+  }
+
+  .lang-switch {
+    display: flex;
+    gap: 4px;
+    margin-right: 16px;
+
+    .lang-btn {
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      border-radius: 4px;
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.1);
+        color: #fff;
+      }
+
+      &.active {
+        background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+        border-color: transparent;
+        color: #fff;
+        box-shadow: 0 2px 8px rgba(59, 130, 246, 0.4);
+      }
+    }
   }
 
   .header-menu {
@@ -1247,6 +1310,38 @@ onUnmounted(() => {
   }
 }
 
+.year-selector {
+  min-width: 120px;
+  max-width: 160px;
+}
+
+.year-select {
+  width: 100%;
+
+  :deep(.el-input__wrapper) {
+    background: rgba(15, 23, 42, 0.8);
+    border: 1px solid rgba(59, 130, 246, 0.2);
+    box-shadow: none;
+    border-radius: 12px;
+    padding: 4px 16px;
+    transition: all 0.3s ease;
+
+    &:hover, &:focus {
+      border-color: rgba(59, 130, 246, 0.5);
+      box-shadow: 0 0 20px rgba(59, 130, 246, 0.15);
+    }
+  }
+
+  :deep(.el-input__inner) {
+    color: #e2e8f0;
+    font-size: 14px;
+
+    &::placeholder {
+      color: rgba(148, 163, 184, 0.5);
+    }
+  }
+}
+
 .company-selector {
   flex: 1;
   min-width: 280px;
@@ -1404,9 +1499,10 @@ onUnmounted(() => {
   }
 
   .report-content {
-    padding: 24px;
-    min-height: 500px;
+    padding: 0;
+    height: calc(100vh - 200px);
     background: rgba(15, 23, 42, 0.4);
+    overflow: hidden;
   }
 
   .pdf-viewer-container {
@@ -1763,13 +1859,24 @@ onUnmounted(() => {
       0 0 30px rgba(59, 130, 246, 0.4),
       0 8px 25px rgba(0, 0, 0, 0.3);
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    animation: pulse 2s infinite;
+    animation: pulse 1.5s ease-in-out infinite, bounce 2s ease-in-out infinite;
+
+    .el-icon {
+      animation: rotateIcon 3s ease-in-out infinite;
+    }
 
     &:hover {
-      transform: scale(1.1);
+      transform: scale(1.15) rotate(5deg);
       box-shadow: 
-        0 0 40px rgba(59, 130, 246, 0.5),
+        0 0 50px rgba(59, 130, 246, 0.6),
+        0 0 80px rgba(139, 92, 246, 0.4),
         0 12px 35px rgba(0, 0, 0, 0.4);
+      animation: none;
+      
+      .el-icon {
+        animation: none;
+        transform: scale(1.2);
+      }
     }
 
     &:active {
@@ -1813,12 +1920,35 @@ onUnmounted(() => {
   0%, 100% {
     box-shadow: 
       0 0 30px rgba(59, 130, 246, 0.4),
+      0 0 20px rgba(139, 92, 246, 0.2),
       0 8px 25px rgba(0, 0, 0, 0.3);
   }
   50% {
     box-shadow: 
       0 0 50px rgba(59, 130, 246, 0.6),
+      0 0 40px rgba(139, 92, 246, 0.4),
       0 8px 25px rgba(0, 0, 0, 0.3);
+  }
+}
+
+@keyframes bounce {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes rotateIcon {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-10deg);
+  }
+  75% {
+    transform: rotate(10deg);
   }
 }
 
