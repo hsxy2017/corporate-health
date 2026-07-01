@@ -15,9 +15,7 @@
           :default-active="activeMenu"
           class="header-menu"
         >
-          <el-menu-item index="/">{{ currentLang === 'zh' ? '首页' : 'Home' }}</el-menu-item>
           <el-menu-item index="/company">{{ currentLang === 'zh' ? '企业健康' : 'Corporate Health' }}</el-menu-item>
-          <el-menu-item index="/leisure">{{ currentLang === 'zh' ? '悦享休闲' : 'Leisure' }}</el-menu-item>
         </el-menu>
         <div class="lang-switch">
           <button 
@@ -31,24 +29,8 @@
             @click="currentLang = 'en'"
           >EN</button>
         </div>
-        <el-button class="mobile-menu-btn" @click="toggleMobileMenu" plain>
-          <el-icon v-if="!mobileMenuVisible"><Fold /></el-icon>
-          <el-icon v-else><Expand /></el-icon>
-        </el-button>
       </div>
     </header>
-
-    <div class="mobile-menu" :class="{ show: mobileMenuVisible }">
-      <el-menu
-        :default-active="activeMenu"
-        :router="true"
-        @select="handleMenuSelect"
-      >
-        <el-menu-item index="/">首页</el-menu-item>
-        <el-menu-item index="/company">企业健康</el-menu-item>
-        <el-menu-item index="/leisure">悦享休闲</el-menu-item>
-      </el-menu>
-    </div>
 
     <main class="main">
       <aside class="sidebar" :class="{ 'is-collapse': isCollapse }">
@@ -228,7 +210,6 @@ import PdfViewer from '@/components/PdfViewer.vue'
 
 const route = useRoute()
 const isCollapse = ref(false)
-const mobileMenuVisible = ref(false)
 const infoTitle = ref('企业健康概览')
 const infoContent = ref('')
 const showCompanyList = ref(false)
@@ -301,46 +282,13 @@ const onPdfLoaded = () => {
 
 const activeMenu = computed(() => {
   const path = route.path
-  if (path.startsWith('/company')) {
-    return '/company'
-  } else if (path.startsWith('/leisure')) {
-    return '/leisure'
-  } else if (path.startsWith('/paper')) {
+  if (path.startsWith('/paper')) {
     return '/paper'
   } else if (path.startsWith('/literature')) {
     return '/literature'
   }
-  return path
+  return '/company'
 })
-
-const isCompanyPage = computed(() => {
-  return route.path.startsWith('/company')
-})
-
-const selectedCompanyName = computed(() => {
-  const company = companyList.value.find(c => c.code === selectedCompany.value)
-  return company?.name || selectedCompany.value
-})
-
-const isLeisurePage = computed(() => {
-  return route.path === '/leisure'
-})
-
-const isPaperPage = computed(() => {
-  return route.path === '/paper'
-})
-
-const isLiteraturePage = computed(() => {
-  return route.path === '/literature'
-})
-
-const toggleMobileMenu = () => {
-  mobileMenuVisible.value = !mobileMenuVisible.value
-}
-
-const handleMenuSelect = () => {
-  mobileMenuVisible.value = false
-}
 
 const toggleSidebar = () => {
   isCollapse.value = !isCollapse.value
@@ -369,11 +317,8 @@ const handleCompanySelect = (code) => {
 
 const fetchConversations = async () => {
   try {
-    const response = await fetch('http://172.16.17.60/v1/conversations?user=' + encodeURIComponent(getUserId()) + '&last_id=&limit=20', {
-      method: 'GET',
-      headers: {
-        'Authorization': 'Bearer app-Swjyy3nnKZOnzN8BOoJnO02g'
-      }
+    const response = await fetch('/api/v1/conversations?user=' + encodeURIComponent(getUserId()) + '&last_id=&limit=20', {
+      method: 'GET'
     })
     
     if (!response.ok) {
@@ -413,11 +358,8 @@ const fetchMessages = async (convId, firstId = null) => {
       params.set('first_id', firstId)
     }
     
-    const response = await fetch('http://172.16.17.60/v1/messages?' + params.toString(), {
-      method: 'GET',
-      headers: {
-        'Authorization': 'Bearer app-Swjyy3nnKZOnzN8BOoJnO02g'
-      }
+    const response = await fetch('/api/v1/messages?' + params.toString(), {
+      method: 'GET'
     })
     
     if (!response.ok) {
@@ -609,10 +551,9 @@ const sendStreamingMessage = async (userMessage) => {
   const abortController = new AbortController()
   const timeoutId = setTimeout(() => abortController.abort(), 30000)
   
-  const response = await fetch('http://172.16.17.60/v1/chat-messages', {
+  const response = await fetch('/api/v1/chat-messages', {
     method: 'POST',
     headers: {
-      'Authorization': 'Bearer app-Swjyy3nnKZOnzN8BOoJnO02g',
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({
@@ -707,10 +648,9 @@ const sendNonStreamingMessage = async (userMessage) => {
   const abortController = new AbortController()
   const timeoutId = setTimeout(() => abortController.abort(), 30000)
   
-  const response = await fetch('http://172.16.17.60/v1/chat-messages', {
+  const response = await fetch('/api/v1/chat-messages', {
     method: 'POST',
     headers: {
-      'Authorization': 'Bearer app-Swjyy3nnKZOnzN8BOoJnO02g',
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({
