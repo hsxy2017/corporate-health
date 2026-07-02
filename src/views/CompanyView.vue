@@ -1,5 +1,5 @@
 <template>
-  <div class="home-container">
+  <div class="home-container" @click="handleOutsideClick">
     <header class="header">
       <div class="header-left">
         <div class="logo">
@@ -33,7 +33,7 @@
     </header>
 
     <main class="main">
-      <aside class="sidebar" :class="{ 'is-collapse': isCollapse }">
+      <aside class="sidebar" :class="{ 'is-collapse': isCollapse }" @click.stop>
         <div class="sidebar-header">
           <button class="toggle-btn" @click="toggleSidebar">
             <el-icon v-if="isCollapse"><Menu /></el-icon>
@@ -87,31 +87,29 @@
         <div class="content">
           <div class="info-panel">
             <div class="info-card">
-              <div class="info-row" v-if="infoContent || showCompanyList">
-                <div class="info-content" v-if="infoContent">
-                  <el-icon :size="20" color="#409EFF"><Building /></el-icon>
-                  <span>{{ infoContent }}</span>
-                </div>
-                <div class="year-selector" v-if="showCompanyList">
-                  <el-select 
-                    v-model="selectedYear" 
-                    :placeholder="t('yearPlaceholder')"
-                    class="year-select"
-                    @change="handleYearChange"
-                  >
-                    <el-option
-                      v-for="year in availableYears"
-                      :key="year"
-                      :label="currentLang === 'zh' ? `${year}年` : year"
-                      :value="year"
-                    />
-                  </el-select>
-                </div>
-                <div class="company-selector" v-if="showCompanyList">
-                  <el-select 
-                    v-model="selectedCompany" 
-                    :placeholder="t('companyPlaceholder')"
-                    class="company-select"
+            <div class="info-row" v-if="showCompanyList">
+              <div class="year-selector" v-if="showCompanyList">
+                <span class="selector-label">{{ t('reportYear') }}</span>
+                <el-select 
+                  v-model="selectedYear" 
+                  :placeholder="t('yearPlaceholder')"
+                  class="year-select"
+                  @change="handleYearChange"
+                >
+                  <el-option
+                    v-for="year in availableYears"
+                    :key="year"
+                    :label="currentLang === 'zh' ? `${year}年` : year"
+                    :value="year"
+                  />
+                </el-select>
+              </div>
+              <div class="company-selector" v-if="showCompanyList">
+                <span class="selector-label">{{ t('listedCompany') }}</span>
+                <el-select 
+                  v-model="selectedCompany" 
+                  :placeholder="t('companyPlaceholder')"
+                  class="company-select"
                     filterable
                     @change="handleCompanySelect"
                   >
@@ -127,14 +125,18 @@
             </div>
           </div>
 
-          <div v-if="selectedCompany" class="annual-report-panel">
+          <div class="annual-report-panel">
             <div class="report-header">
               <el-icon :size="20" color="#60a5fa"><Document /></el-icon>
-              <span>{{ selectedCompanyName }} {{ selectedYear }}{{ t('annualReport') }}</span>
+              <span>{{ selectedCompany ? `${selectedCompanyName} ${selectedYear}${t('annualReport')}` : t('noReportSelected') }}</span>
             </div>
             <div class="report-content" ref="reportContentRef">
+              <div v-if="!selectedCompany" class="no-report-message">
+                <el-icon :size="64" color="#60a5fa"><Document /></el-icon>
+                <span>{{ t('noReportHint') }}</span>
+              </div>
               <PdfViewer
-                v-if="selectedCompany"
+                v-else
                 :src="`/upload/${selectedYear}/${selectedCompany}.pdf`"
                 :key="`${selectedCompany}-${selectedYear}`"
                 :current-lang="currentLang"
@@ -146,7 +148,11 @@
       </div>
     </main>
 
-    <div class="floating-chat">
+    <footer class="footer">
+      <span>{{ t('copyright') }}</span>
+    </footer>
+
+    <div class="floating-chat" @click.stop>
       <div v-if="isChatOpen" class="chat-window">
         <div class="chat-header">
           <span>{{ t('chatTitle') }}</span>
@@ -194,7 +200,7 @@
         </div>
       </div>
       <button v-else class="chat-toggle-btn" @click="isChatOpen = true">
-        <el-icon :size="28" color="#fff"><ChatDotRound /></el-icon>
+        <span class="ai-text">AI</span>
       </button>
     </div>
   </div>
@@ -228,10 +234,10 @@ const currentLang = ref('en')
 const translations = {
   zh: {
     yearPlaceholder: '选择年份',
-    companyPlaceholder: '请输入股票代码或公司名称进行搜索',
+    companyPlaceholder: '输入股票代码或公司名称',
     askPlaceholder: '请输入您的问题...',
     infoTitle: '企业健康概览',
-    chatTitle: '智能助手',
+    chatTitle: '企业健康评估与诊断',
     sendBtn: '发送',
     loading: '加载中...',
     sidebarTitle: '企业健康',
@@ -239,14 +245,19 @@ const translations = {
     unnamedConversation: '未命名会话',
     noConversation: '暂无会话',
     annualReport: '年度报告',
-    companyAnnualReport: '公司年报'
+    companyAnnualReport: '上市公司年报',
+    reportYear: '报告年份:',
+    listedCompany: '上市公司:',
+    copyright: '@2026 Shenhua AI Vision Institute V2.0',
+    noReportSelected: '未选择年报',
+    noReportHint: '请选择一家上市公司查看其年度报告PDF'
   },
   en: {
     yearPlaceholder: 'Select Year',
-    companyPlaceholder: 'Search by stock code or company name',
+    companyPlaceholder: 'Stock code or company name',
     askPlaceholder: 'Ask a question...',
     infoTitle: 'Corporate Health Overview',
-    chatTitle: 'AI Assistant',
+    chatTitle: 'CH Al',
     sendBtn: 'Send',
     loading: 'Loading...',
     sidebarTitle: 'Corporate Health',
@@ -254,7 +265,12 @@ const translations = {
     unnamedConversation: 'Unnamed',
     noConversation: 'No conversations',
     annualReport: ' Annual Report',
-    companyAnnualReport: 'Company Annual Reports'
+    companyAnnualReport: 'Listed Company Annual Reports',
+    reportYear: 'Report Year:',
+    listedCompany: 'Company  :',
+    copyright: '@2026 Shenhua AI Vision Institute V2.0',
+    noReportSelected: 'No annual report',
+    noReportHint: 'Select a listed Company to view its annual report PDF'
   }
 }
 
@@ -281,17 +297,20 @@ const onPdfLoaded = () => {
 }
 
 const activeMenu = computed(() => {
-  const path = route.path
-  if (path.startsWith('/paper')) {
-    return '/paper'
-  } else if (path.startsWith('/literature')) {
-    return '/literature'
-  }
   return '/company'
 })
 
 const toggleSidebar = () => {
   isCollapse.value = !isCollapse.value
+}
+
+const handleOutsideClick = () => {
+  if (window.innerWidth <= 768 && !isCollapse.value) {
+    isCollapse.value = true
+  }
+  if (isChatOpen.value) {
+    isChatOpen.value = false
+  }
 }
 
 const handleResize = () => {
@@ -309,7 +328,7 @@ const handleCompanySelect = (code) => {
   selectedCompany.value = code
   const company = companyList.value.find(c => c.code === code)
   if (company) {
-    inputMessage.value = company.name + '：'
+    inputMessage.value = company.code + '：'
   }
 }
 
@@ -342,6 +361,7 @@ const newConversation = () => {
   conversationId.value = ''
   chatMessages.value = []
   firstMessageId.value = null
+  isChatOpen.value = true
 }
 
 const fetchMessages = async (convId, firstId = null) => {
@@ -941,6 +961,19 @@ onUnmounted(() => {
   z-index: 1;
 }
 
+.footer {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.8);
+  border-top: 1px solid rgba(59, 130, 246, 0.1);
+  color: rgba(148, 163, 184, 0.7);
+  font-size: 12px;
+  position: relative;
+  z-index: 1;
+}
+
 .sidebar {
   width: 220px;
   background: rgba(15, 23, 42, 0.6);
@@ -1251,8 +1284,17 @@ onUnmounted(() => {
 }
 
 .year-selector {
-  min-width: 120px;
-  max-width: 160px;
+  min-width: 160px;
+  max-width: 200px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.selector-label {
+  color: #94a3b8;
+  font-size: 13px;
+  white-space: nowrap;
 }
 
 .year-select {
@@ -1284,8 +1326,11 @@ onUnmounted(() => {
 
 .company-selector {
   flex: 1;
-  min-width: 280px;
-  max-width: 420px;
+  min-width: 320px;
+  max-width: 460px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .company-select {
@@ -1443,6 +1488,27 @@ onUnmounted(() => {
     height: calc(100vh - 200px);
     background: rgba(15, 23, 42, 0.4);
     overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .no-report-message {
+    color: rgba(148, 163, 184, 0.6);
+    font-size: 16px;
+    text-align: center;
+    padding: 40px;
+    background: rgba(30, 41, 59, 0.3);
+    border-radius: 16px;
+    border: 1px dashed rgba(59, 130, 246, 0.2);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+
+    :deep(.el-icon) {
+      opacity: 0.6;
+    }
   }
 
   .pdf-viewer-container {
@@ -1801,8 +1867,11 @@ onUnmounted(() => {
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     animation: pulse 1.5s ease-in-out infinite, bounce 2s ease-in-out infinite;
 
-    .el-icon {
-      animation: rotateIcon 3s ease-in-out infinite;
+    .ai-text {
+      color: #fff;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -1px;
     }
 
     &:hover {
@@ -1912,6 +1981,51 @@ onUnmounted(() => {
 
   .content {
     padding: 20px;
+  }
+
+  .info-card {
+    padding: 16px 20px;
+  }
+
+  .info-header {
+    margin-bottom: 12px;
+
+    span {
+      font-size: 16px;
+    }
+  }
+
+  .info-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .year-selector,
+  .company-selector {
+    min-width: unset;
+    max-width: unset;
+    width: 100%;
+    flex: none;
+    gap: 6px;
+  }
+
+  .selector-label {
+    font-size: 12px;
+  }
+
+  :deep(.year-select .el-input__wrapper),
+  :deep(.company-select .el-input__wrapper) {
+    padding: 6px 12px;
+    min-height: 36px;
+  }
+
+  :deep(.year-select .el-input__inner),
+  :deep(.company-select .el-input__inner) {
+    font-size: 13px;
+    padding: 0;
+    height: 24px;
+    line-height: 24px;
   }
 }
 
