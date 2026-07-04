@@ -35,10 +35,6 @@
     <main class="main">
       <aside class="sidebar" :class="{ 'is-collapse': isCollapse }" @click.stop>
         <div class="sidebar-header">
-          <button class="toggle-btn" @click="toggleSidebar">
-            <el-icon v-if="isCollapse"><Menu /></el-icon>
-            <el-icon v-else><Fold /></el-icon>
-          </button>
           <span v-show="!isCollapse">{{ t('sidebarTitle') }}</span>
         </div>
         
@@ -82,6 +78,13 @@
           </div>
         </div>
       </aside>
+      
+      <div class="sidebar-toggle-wrapper" :class="{ 'is-collapse': isCollapse }" @click.stop>
+        <button class="toggle-btn" @click="toggleSidebar">
+          <el-icon v-if="isCollapse" :size="18"><ArrowRight /></el-icon>
+          <el-icon v-else :size="18"><ArrowLeft /></el-icon>
+        </button>
+      </div>
 
       <div class="content-wrapper">
         <div class="content">
@@ -128,11 +131,11 @@
           <div class="annual-report-panel">
             <div class="report-header">
               <el-icon :size="20" color="#60a5fa"><Document /></el-icon>
-              <span>{{ selectedCompany ? `${selectedCompanyName} ${selectedYear}${t('annualReport')}` : t('noReportSelected') }}</span>
+              <span>{{ selectedCompany ? `${selectedYear}${t('annualReport')}（${selectedCompany}）` : t('noReportSelected') }}</span>
             </div>
             <div class="report-content" ref="reportContentRef">
               <div v-if="!selectedCompany" class="no-report-message">
-                <el-icon :size="64" color="#60a5fa"><Document /></el-icon>
+                <img src="@/assets/images/pdf.png" alt="PDF" class="pdf-icon">
                 <span>{{ t('noReportHint') }}</span>
               </div>
               <PdfViewer
@@ -267,7 +270,7 @@ const translations = {
     annualReport: ' Annual Report',
     companyAnnualReport: 'Listed Company Annual Reports',
     reportYear: 'Report Year:',
-    listedCompany: 'Company  :',
+    listedCompany: 'Company:',
     copyright: '@2026 Shenhua AI Vision Institute V2.0',
     noReportSelected: 'No annual report',
     noReportHint: 'Select a listed Company to view its annual report PDF'
@@ -354,6 +357,7 @@ const fetchConversations = async () => {
 const selectConversation = async (convId) => {
   conversationId.value = convId
   chatMessages.value = []
+  isChatOpen.value = true
   await fetchMessages(convId)
 }
 
@@ -976,15 +980,17 @@ onUnmounted(() => {
 
 .sidebar {
   width: 220px;
+  height: 100%;
   background: rgba(15, 23, 42, 0.6);
   backdrop-filter: blur(10px);
   border-right: 1px solid rgba(59, 130, 246, 0.1);
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
   display: flex;
   flex-direction: column;
+  position: relative;
 
   &.is-collapse {
-    width: 46px;
+    width: 0;
   }
 
   .sidebar-header {
@@ -1005,19 +1011,46 @@ onUnmounted(() => {
     }
 
     .toggle-btn {
-      background: rgba(59, 130, 246, 0.1);
-      border: 1px solid rgba(59, 130, 246, 0.2);
+      background: rgba(59, 130, 246, 0.05);
+      border: 1px solid rgba(59, 130, 246, 0.1);
       cursor: pointer;
       padding: 6px;
       margin-right: 12px;
-      color: #60a5fa;
+      color: #64748b;
       border-radius: 8px;
       transition: all 0.3s ease;
 
       &:hover {
-        background: rgba(59, 130, 246, 0.2);
-        border-color: rgba(59, 130, 246, 0.4);
-        box-shadow: 0 0 15px rgba(59, 130, 246, 0.2);
+        background: rgba(59, 130, 246, 0.15);
+        border-color: rgba(59, 130, 246, 0.3);
+        box-shadow: 0 0 15px rgba(59, 130, 246, 0.15);
+        color: #94a3b8;
+      }
+    }
+
+    .sidebar-toggle-wrapper {
+      position: fixed;
+      top: 50%;
+      left: 220px;
+      transform: translateY(-50%);
+      z-index: 100;
+      transition: left 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+
+      &.is-collapse {
+        left: 0;
+      }
+
+      .toggle-btn {
+        margin-right: 0;
+        width: 32px;
+        height: 56px;
+        border-radius: 0 8px 8px 0;
+        border-left: none;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
       }
     }
 
@@ -1198,7 +1231,7 @@ onUnmounted(() => {
 }
 
 .content {
-  padding: 32px;
+  padding: 32px 15px;
 }
 
 .info-panel {
@@ -1295,6 +1328,9 @@ onUnmounted(() => {
   color: #94a3b8;
   font-size: 13px;
   white-space: nowrap;
+  width: 72px;
+  text-align: right;
+  flex-shrink: 0;
 }
 
 .year-select {
@@ -1506,7 +1542,9 @@ onUnmounted(() => {
     align-items: center;
     gap: 16px;
 
-    :deep(.el-icon) {
+    .pdf-icon {
+      width: 64px;
+      height: 64px;
       opacity: 0.6;
     }
   }
@@ -1971,7 +2009,17 @@ onUnmounted(() => {
     transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 
     &.is-collapse {
-      width: 34px;
+      width: 0;
+    }
+  }
+
+  .sidebar-toggle-wrapper {
+    z-index: 100;
+
+    .toggle-btn {
+      touch-action: manipulation;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
     }
   }
 
@@ -1980,7 +2028,7 @@ onUnmounted(() => {
   }
 
   .content {
-    padding: 20px;
+    padding: 20px 2px;
   }
 
   .info-card {

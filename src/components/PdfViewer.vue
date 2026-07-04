@@ -25,7 +25,7 @@
         </button>
       </div>
       <div class="toolbar-center">
-        <div class="search-box">
+        <div class="search-box" v-if="!isMobile">
           <input
             type="text"
             v-model="searchText"
@@ -45,16 +45,18 @@
         </div>
       </div>
       <div class="toolbar-right">
-        <button class="toolbar-btn" @click="zoomOut" :disabled="scale <= 0.5" :title="toolbarT('zoomOut')">
-          <span class="icon">−</span>
-        </button>
-        <span class="scale-info">{{ Math.round(scale * 100) }}%</span>
-        <button class="toolbar-btn" @click="zoomIn" :disabled="scale >= 3" :title="toolbarT('zoomIn')">
-          <span class="icon">+</span>
-        </button>
-        <button class="toolbar-btn" @click="resetZoom" :title="toolbarT('resetZoom')">
-          <span class="icon">⟲</span>
-        </button>
+        <template v-if="!isMobile">
+          <button class="toolbar-btn" @click="zoomOut" :disabled="scale <= 0.5" :title="toolbarT('zoomOut')">
+            <span class="icon">−</span>
+          </button>
+          <span class="scale-info">{{ Math.round(scale * 100) }}%</span>
+          <button class="toolbar-btn" @click="zoomIn" :disabled="scale >= 3" :title="toolbarT('zoomIn')">
+            <span class="icon">+</span>
+          </button>
+          <button class="toolbar-btn" @click="resetZoom" :title="toolbarT('resetZoom')">
+            <span class="icon">⟲</span>
+          </button>
+        </template>
         <button class="toolbar-btn fullscreen-btn" @click="toggleFullscreen" :title="isFullscreen ? toolbarT('exitFullscreen') : toolbarT('fullscreen')">
           <span class="icon">{{ isFullscreen ? '⊡' : '▢' }}</span>
         </button>
@@ -163,8 +165,15 @@ const searchResults = ref([])
 const currentSearchIndex = ref(-1)
 const pageTextContents = ref({})
 const isFullscreen = ref(false)
+const isMobile = ref(window.innerWidth <= 768)
 
 let pdfDoc = null
+
+onMounted(() => {
+  window.addEventListener('resize', () => {
+    isMobile.value = window.innerWidth <= 768
+  })
+})
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs'
 
